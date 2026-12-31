@@ -173,8 +173,8 @@ jobs:
 
       - name: Install Appium 2 & UiAutomator2 driver
         run: |
-          npm install -g appium@2
-          appium driver install uiautomator2
+          npm install -g appium@2.19.0
+          appium driver install uiautomator2@3.10.0
           npm --prefix tests install --no-audit --no-fund
 
       - name: Run 400 Appium Android E2E tests on Emulator
@@ -188,13 +188,20 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             nohup appium --address 127.0.0.1 --port 4723 > /tmp/appium.log 2>&1 &
-            for i in $(seq 1 30); do
+            READY=0
+            for i in $(seq 1 45); do
               if curl -sf http://127.0.0.1:4723/status >/dev/null; then
                 echo "Appium server ready"
+                READY=1
                 break
               fi
               sleep 1
             done
+            if [ "$READY" -ne 1 ]; then
+              echo "Appium server failed to start"
+              tail -n 50 /tmp/appium.log || true
+              exit 1
+            fi
             node tests/appium/run.js
 
       - name: Upload Appium report artifact

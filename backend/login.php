@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = $input['email'] ?? '';
     $password = $input['password'] ?? '';
 
-    if (empty($email) || empty($password)) {
+    if (!is_string($email) || !is_string($password) || empty($email) || empty($password)) {
         $response['message'] = 'Email and password are required.';
         echo json_encode($response);
         exit;

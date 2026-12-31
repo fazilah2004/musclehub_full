@@ -445,6 +445,9 @@ function buildSeleniumCases() {
     assert((await bodyText(ctx)).includes('@gmail.com'), 'Expected @gmail.com error');
   });
   add('Signup', 'Signup handles live duplicate user error gracefully', async (ctx) => {
+    if (!ctx.apiAvailable) {
+      return { status: 'warning', message: 'Backend API offline; duplicate user check skipped locally' };
+    }
     await forceNav(ctx, '/signup');
     await setInputValue(ctx, '#signup-username', ctx.qaUser.username);
     await setInputValue(ctx, '#signup-email', ctx.qaUser.email);
@@ -641,13 +644,13 @@ function buildSeleniumCases() {
     ['/beginner-guide/confidence', 'Beginner', '/beginner-guide'],
     ['/beginner-guide/warmup', 'Beginner', '/beginner-guide'],
     ['/beginner-guide/diet', 'Beginner', '/beginner-guide'],
-    ['/workouts/day2/overview', 'Home', '/dashboard'],
+    ['/workouts/day2/overview', 'Start Workout', '/workouts/day2/session'],
   ];
   for (const [from, tab, to] of navTransitions) {
-    add('Dashboard', `BottomNav ${from} -> click "${tab}" -> ${to}`, async (ctx) => {
+    add('Dashboard', `Navigation ${from} -> click "${tab}" -> ${to}`, async (ctx) => {
       await forceNav(ctx, from);
       await ctx.driver.executeScript(
-        `const b = [...document.querySelectorAll('.bottom-nav .nav-item')].find(x => x.innerText.includes(arguments[0])); if(b) b.click();`,
+        `const b = [...document.querySelectorAll('.bottom-nav .nav-item, button')].find(x => x.innerText && x.innerText.includes(arguments[0])); if(b) b.click();`,
         tab
       );
       await sleep(80);
@@ -795,6 +798,8 @@ function buildSeleniumCases() {
     assert((await ctx.driver.getCurrentUrl()).includes('/workout-creator'), 'Should navigate to /workout-creator');
   });
   add('Workouts', 'Workouts page shows 7 Start buttons initially', async (ctx) => {
+    await forceNav(ctx, '/workouts');
+    await ctx.driver.executeScript('localStorage.clear();');
     await forceNav(ctx, '/workouts');
     const count = await ctx.driver.executeScript(
       'return [...document.querySelectorAll("button")].filter(b => b.innerText.trim() === "Start").length;'

@@ -39,18 +39,25 @@ async function ensureActivity(ctx, target) {
   const cur = await ctx.driver.getCurrentActivity();
   if (cur.includes(target)) return cur;
   if (target === 'LoginActivity') {
-    await ctx.driver.startActivity(PKG, '.LoginActivity');
-    await sleep(600);
+    if (cur.includes('SignupActivity') || cur.includes('ForgotPasswordActivity')) {
+      try {
+        await ctx.driver.back();
+        await sleep(500);
+        const afterBack = await ctx.driver.getCurrentActivity();
+        if (afterBack.includes('LoginActivity')) return afterBack;
+      } catch { /* fallback to relaunch */ }
+    }
+    await ctx.driver.terminateApp(PKG).catch(() => {});
+    await ctx.driver.activateApp(PKG);
+    await sleep(2700);
   } else if (target === 'SignupActivity') {
-    await ctx.driver.startActivity(PKG, '.LoginActivity');
-    await sleep(400);
+    await ensureActivity(ctx, 'LoginActivity');
     await (await ctx.driver.$(rid('tv_signup_link'))).click();
-    await sleep(500);
+    await sleep(600);
   } else if (target === 'ForgotPasswordActivity') {
-    await ctx.driver.startActivity(PKG, '.LoginActivity');
-    await sleep(400);
+    await ensureActivity(ctx, 'LoginActivity');
     await (await ctx.driver.$(rid('tv_forgot_password'))).click();
-    await sleep(500);
+    await sleep(600);
   }
   return ctx.driver.getCurrentActivity();
 }

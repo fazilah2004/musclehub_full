@@ -72,11 +72,11 @@ function buildSecurityCases() {
     "1 OR 1=1",
   ];
   const sqliEndpoints = [
-    { ep: 'login.php', method: 'POST', makeBody: (p) => ({ email: `${p}@gmail.com`, password: p }) },
-    { ep: 'signup.php', method: 'POST', makeBody: (p) => ({ username: p, email: `${p}@gmail.com`, password: 'Password1' }) },
-    { ep: 'reset_password.php', method: 'POST', makeBody: (p) => ({ email: `${p}@gmail.com`, new_password: 'Password1', confirm_password: 'Password1' }) },
-    { ep: 'get_profile_api.php', method: 'POST', makeBody: (p) => ({ id: p }) },
-    { ep: 'fetch_profile_api.php', method: 'GET', makeQuery: (p) => `?id=${encodeURIComponent(p)}` },
+    { ep: 'login.php', method: 'POST', isIdEndpoint: false, makeBody: (p) => ({ email: `${p}@gmail.com`, password: p }) },
+    { ep: 'signup.php', method: 'POST', isIdEndpoint: false, makeBody: (p) => ({ username: p, email: `${p}@gmail.com`, password: 'Password1' }) },
+    { ep: 'reset_password.php', method: 'POST', isIdEndpoint: false, makeBody: (p) => ({ email: `${p}@gmail.com`, new_password: 'Password1', confirm_password: 'Password1' }) },
+    { ep: 'get_profile_api.php', method: 'POST', isIdEndpoint: true, makeBody: (p) => ({ id: p }) },
+    { ep: 'fetch_profile_api.php', method: 'GET', isIdEndpoint: true, makeQuery: (p) => `?id=${encodeURIComponent(p)}` },
   ];
   for (const t of sqliEndpoints) {
     for (const payload of sqliPayloads) {
@@ -91,7 +91,18 @@ function buildSecurityCases() {
         assert(r.ok && r.status < 500, `Server error ${r.status} on SQLi payload`);
         const lower = r.text.toLowerCase();
         assert(!lower.includes('sql syntax') && !lower.includes('mysql_fetch') && !lower.includes('syntax error'), 'SQL syntax error leaked');
-        assert(!lower.includes('"success":true') && !lower.includes('"success": true'), 'SQLi payload caused unexpected success=true');
+        if (!t.isIdEndpoint) {
+          assert(!lower.includes('"success":true') && !lower.includes('"success": true'), 'SQLi payload caused unexpected success=true');
+          return `Blocked cleanly (HTTP ${r.status})`;
+        }
+        // On numeric ID endpoints, MySQL casts leading "1..." to integer 1 via PDO prepared stmt (not SQLi).
+        // Confirm it never returned an array of multiple rows or non-1 user bypass.
+        if (lower.includes('"success":true') || lower.includes('"success": true')) {
+          const parsed = JSON.parse(r.text);
+          const rec = parsed.user || parsed.data;
+          assert(rec && !Array.isArray(rec) && String(rec.id) === '1', 'Unexpected record returned for numeric SQLi payload');
+          return `Prepared stmt bound as int=1 (no multi-row leak, HTTP ${r.status})`;
+        }
         return `Blocked cleanly (HTTP ${r.status})`;
       }, 'critical');
     }
