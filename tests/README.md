@@ -59,7 +59,8 @@ node run-all.js --skip-appium
 ## Running in GitHub Actions (Virtually)
 Open **Actions → Full Regression & Master QA Report (1600 Tests) → Run workflow**.
 All 4 suites run in parallel, followed by `consolidate`, which posts the Markdown summary directly on the run page and uploads downloadable artifacts:
-- `master-qa-report` (interactive HTML dashboard, JSON, Markdown, JUnit XML)
+- `musclehub-qa-report-xlsx` (multi-sheet Excel workbook: `Summary`, `All Cases (1600)`, `Selenium (400)`, `Appium (400)`, `Load (400)`, `Security (400)`, `Security Findings`)
+- `master-qa-report` (interactive HTML dashboard, Excel `.xlsx`, JSON, Markdown, JUnit XML)
 - `selenium-report`
 - `appium-report`
 - `musclehub-debug-apk`

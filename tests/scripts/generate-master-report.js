@@ -217,7 +217,7 @@ function buildMasterJunit(master) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites name="MuscleHub Master QA" tests="${master.totals.total}" failures="${master.totals.failed}" skipped="${master.totals.skipped}">\n${blocks.join('\n')}\n</testsuites>\n`;
 }
 
-function main() {
+async function main() {
   const inputDir = path.resolve(process.argv[2] || REPORTS_DIR);
   const outDir = path.resolve(process.argv[3] || path.join(REPORTS_DIR, 'master'));
   ensureDir(outDir);
@@ -323,6 +323,20 @@ function main() {
 
   console.log(`[MASTER] Generated master QA report in ${outDir}`);
   console.log(`[MASTER] Totals: ${JSON.stringify(totals)}`);
+
+  // Generate Excel workbook (master-qa-report.xlsx) when exceljs is available
+  try {
+    const { generateExcelReport } = require('./generate-excel-report');
+    const xlsxPath = path.join(outDir, 'master-qa-report.xlsx');
+    await generateExcelReport(master, xlsxPath);
+    const kb = (fs.statSync(xlsxPath).size / 1024).toFixed(1);
+    console.log(`[MASTER] Generated Excel report: ${xlsxPath} (${kb} KB, ${allResults.length} cases)`);
+  } catch (err) {
+    console.warn(`[MASTER] Excel report skipped: ${err.message}`);
+  }
 }
 
-main();
+main().catch((err) => {
+  console.error('[MASTER] Fatal error:', err);
+  process.exit(1);
+});

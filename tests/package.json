@@ -10,9 +10,11 @@
     "test:appium": "node appium/run.js",
     "test:load": "node load/run.js",
     "test:security": "node security/run.js",
-    "report": "node scripts/generate-master-report.js"
+    "report": "node scripts/generate-master-report.js",
+    "report:excel": "node scripts/generate-excel-report.js"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
     "selenium-webdriver": "^4.27.0",
     "webdriverio": "^9.4.0"
   }

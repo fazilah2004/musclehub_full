@@ -369,10 +369,20 @@ jobs:
           path: tests/reports
           pattern: '*-report'
 
-      - name: Generate Master QA Report (1600 Tests)
+      - name: Install Excel report dependency (exceljs)
+        run: npm --prefix tests install --no-audit --no-fund exceljs
+
+      - name: Generate Master QA Report & Excel Sheet (1600 Tests)
         run: node tests/scripts/generate-master-report.js tests/reports tests/reports/master
 
-      - name: Upload Master QA Report artifact
+      - name: Upload Excel QA Report artifact (.xlsx)
+        uses: actions/upload-artifact@v4
+        with:
+          name: musclehub-qa-report-xlsx
+          path: tests/reports/master/master-qa-report.xlsx
+          retention-days: 30
+
+      - name: Upload Master QA Report artifact (HTML, XLSX, JSON, JUnit, MD)
         uses: actions/upload-artifact@v4
         with:
           name: master-qa-report
