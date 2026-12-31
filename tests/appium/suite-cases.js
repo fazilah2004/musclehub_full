@@ -117,10 +117,15 @@ async function typeField(ctx, id, value) {
   }
 }
 
+async function hideKb(ctx) {
+  try { await ctx.driver.hideKeyboard(); } catch { /* already hidden */ }
+}
+
 async function clickEl(ctx, id) {
   try {
     await (await getEl(ctx, id)).click();
   } catch {
+    await hideKb(ctx);
     await (await getEl(ctx, id, true)).click();
   }
 }
@@ -369,6 +374,7 @@ function buildAppiumCases() {
     'utf8'
   );
   add('Signup Flow', 'Live: tap Sign Up link navigates to SignupActivity', async (ctx) => {
+    await hideKb(ctx);
     await clickEl(ctx, 'tv_signup_link');
     await sleep(400);
     clearElCache(ctx);
@@ -463,6 +469,7 @@ function buildAppiumCases() {
     'utf8'
   );
   add('Forgot Password Flow', 'Live: tap Login link on Signup returns to LoginActivity', async (ctx) => {
+    await hideKb(ctx);
     await clickEl(ctx, 'tv_login_link');
     await sleep(350);
     clearElCache(ctx);
@@ -470,6 +477,7 @@ function buildAppiumCases() {
     ctx.curScreen = 'LoginActivity';
   });
   add('Forgot Password Flow', 'Live: tap Forgot Password link opens ForgotPasswordActivity', async (ctx) => {
+    await hideKb(ctx);
     await clickEl(ctx, 'tv_forgot_password');
     await sleep(350);
     clearElCache(ctx);

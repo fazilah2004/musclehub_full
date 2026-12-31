@@ -55,7 +55,7 @@ async function main() {
     'appium:settings[waitForSelectorTimeout]': 2000,
     'appium:settings[actionAcknowledgmentTimeout]': 250,
     'appium:settings[scrollAcknowledgmentTimeout]': 200,
-    'appium:settings[ignoreUnimportantViews]': true,
+    'appium:settings[ignoreUnimportantViews]': false,
     'appium:settings[shouldUseCompactResponses]': true,
     'appium:settings[enableMultiWindows]': false,
   };
@@ -81,7 +81,7 @@ async function main() {
     waitForIdleTimeout: 0,
     waitForSelectorTimeout: 2000,
     actionAcknowledgmentTimeout: 250,
-    ignoreUnimportantViews: true,
+    ignoreUnimportantViews: false,
     shouldUseCompactResponses: true,
   }).catch(() => {});
 
@@ -124,7 +124,12 @@ async function main() {
 
   console.log(`[APPIUM] Done -> ${outDir}`);
   console.log(`[APPIUM] Summary: ${JSON.stringify(report.summary)}`);
-  if (report.summary.failed > 0) {
+  const failed = results.filter((r) => r.status === 'failed');
+  if (failed.length > 0) {
+    console.log(`[APPIUM] Failed cases (${failed.length}):`);
+    for (const f of failed) {
+      console.log(`  - ${f.id} [${f.category}] ${f.name} => ${f.message}`);
+    }
     process.exitCode = 1;
   }
 }
