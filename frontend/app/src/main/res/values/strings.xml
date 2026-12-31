@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">Muscle Hub</string>
+    <string name="tagline">Train. Track. Transform.</string>
+    <string name="logo_description">Muscle Hub Logo</string>
+    <string name="my_workouts">My Workouts</string>
+    <string name="assigned">Assigned</string>
+    <string name="completed">Completed</string>
+    <string name="start_workout">Start Workout</string>
+    <string name="add_workout_description">Add new workout</string>
+    <string name="last_completed_never">Last completed: Never</string>
+    <string name="last_completed_format">Last completed: %1$s</string>
+    <string name="exercises_duration_format">%1$d exercises • %2$d min</string>
+    <string name="workout_creator">Workout Creator</string>
+    <string name="workout_name_label">Workout Name</string>
+    <string name="workout_name_hint">e.g., Upper Body Strength</string>
+    <string name="exercises_label">Exercises</string>
+    <string name="add_exercise">Add Exercise</string>
+    <string name="exercise_name_hint">Exercise name</string>
+    <string name="sets_label">Sets</string>
+    <string name="reps_label">Reps</string>
+    <string name="rest_s_label">Rest (s)</string>
+    <string name="back_button_description">Back</string>
+    <string name="equipment_ai_title">Equipment Ai</string>
+    <string name="equipment_ai_subtitle">Get Equipment Name instantly</string>
+    <string name="upload_equipment_image">Upload Equipment Image</string>
+    <string name="selected_image_preview">Selected image preview</string>
+    <string name="upload_equipment_instruction">Upload an image of your\nequipment</string>
+    <string name="choose_image">Choose Image</string>
+    <string name="detection_result">Detection Result</string>
+    <string name="detection_result_placeholder" formatted="false">Detected: Equipment Name (confidence%)</string>
+    <string name="get_ai_equipment_detect">Get AI Equipment detect</string>
+    <string name="equipment_ai_footer">Our AI analyzes your equipment to build the\nperfect routine.</string>
+</resources>

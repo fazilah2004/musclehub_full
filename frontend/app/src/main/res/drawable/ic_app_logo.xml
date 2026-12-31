@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Circle Background -->
+    <path
+        android:fillColor="#FFF0F0"
+        android:pathData="M60,60m-50,0a50,50 0,1 1,100 0a50,50 0,1 1,-100 0" />
+    <!-- Dumbbell -->
+    <path
+        android:strokeColor="#FF4B4B"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M45,75 L75,45" />
+    <path
+        android:strokeColor="#FF4B4B"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M38,62 C35,65 35,70 38,73 C41,76 46,76 49,73 L53,69 C56,66 56,61 53,58 C50,55 45,55 42,58 Z" />
+    <path
+        android:strokeColor="#FF4B4B"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M67,47 C64,50 64,55 67,58 C70,61 75,61 78,58 L82,54 C85,51 85,46 82,43 C79,40 74,40 71,43 Z" />
+</vector>

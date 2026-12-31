@@ -1,0 +1,78 @@
+{
+  "description": "Signup API Test Cases",
+  "baseURL": "http://localhost/musclehub",
+
+  "POST_SIGNUP_SUCCESS": {
+    "method": "POST",
+    "endpoint": "http://localhost/musclehub/signup.php",
+    "contentType": "application/json",
+    "body": {
+      "username": "testuser",
+      "email": "testuser@example.com",
+      "password": "password123"
+    },
+    "expected_response": {
+      "success": true,
+      "message": "Signup successful!"
+    }
+  },
+
+  "POST_SIGNUP_MISSING_FIELDS": {
+    "method": "POST",
+    "endpoint": "http://localhost/musclehub/signup.php",
+    "contentType": "application/json",
+    "body": {
+      "username": "testuser",
+      "email": "testuser@example.com"
+    },
+    "expected_response": {
+      "success": false,
+      "message": "All fields are required."
+    }
+  },
+
+  "POST_SIGNUP_INVALID_EMAIL": {
+    "method": "POST",
+    "endpoint": "http://localhost/musclehub/signup.php",
+    "contentType": "application/json",
+    "body": {
+      "username": "testuser",
+      "email": "invalid-email",
+      "password": "password123"
+    },
+    "expected_response": {
+      "success": false,
+      "message": "Invalid email format."
+    }
+  },
+
+  "POST_SIGNUP_DUPLICATE_EMAIL": {
+    "method": "POST",
+    "endpoint": "http://localhost/musclehub/signup.php",
+    "contentType": "application/json",
+    "body": {
+      "username": "john_anderson",
+      "email": "john@example.com",
+      "password": "password123"
+    },
+    "expected_response": {
+      "success": false,
+      "message": "Email already exists."
+    }
+  },
+
+  "POST_SIGNUP_NEW_USER": {
+    "method": "POST",
+    "endpoint": "http://localhost/musclehub/signup.php",
+    "contentType": "application/json",
+    "body": {
+      "username": "emma_wilson",
+      "email": "emma.wilson@example.com",
+      "password": "securepass456"
+    },
+    "expected_response": {
+      "success": true,
+      "message": "Signup successful!"
+    }
+  }
+}

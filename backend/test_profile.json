@@ -1,0 +1,108 @@
+{
+  "description": "Profile API Test Cases",
+  
+  "POST_CREATE_USER_WITH_PICTURE": {
+    "method": "POST",
+    "endpoint": "http://localhost/musclehub/profile_api.php",
+    "contentType": "multipart/form-data",
+    "formData": {
+      "full_name": "Sarah Johnson",
+      "email": "sarah@example.com",
+      "profile_picture": "[file: /path/to/image.jpg]"
+    },
+    "expected_response": {
+      "success": true,
+      "message": "User profile created successfully.",
+      "profile_picture": "http://localhost/musclehub/uploads/profile_pictures/profile_1234567890.jpg"
+    }
+  },
+
+  "POST_CREATE_USER_WITHOUT_PICTURE": {
+    "method": "POST",
+    "endpoint": "http://localhost/musclehub/profile_api.php",
+    "contentType": "multipart/form-data",
+    "formData": {
+      "full_name": "John Doe",
+      "email": "john@example.com"
+    },
+    "expected_response": {
+      "success": true,
+      "message": "User profile created successfully.",
+      "profile_picture": ""
+    }
+  },
+
+  "POST_MISSING_REQUIRED_FIELDS": {
+    "method": "POST",
+    "endpoint": "http://localhost/musclehub/profile_api.php",
+    "contentType": "multipart/form-data",
+    "formData": {
+      "full_name": "Mike Smith"
+    },
+    "expected_response": {
+      "success": false,
+      "message": "Full name and email are required."
+    }
+  },
+
+  "POST_INVALID_FILE_TYPE": {
+    "method": "POST",
+    "endpoint": "http://localhost/musclehub/profile_api.php",
+    "contentType": "multipart/form-data",
+    "formData": {
+      "full_name": "Emma Wilson",
+      "email": "emma@example.com",
+      "profile_picture": "[file: document.pdf]"
+    },
+    "expected_response": {
+      "success": false,
+      "message": "Invalid file type. Only JPEG, PNG, GIF, and WebP are allowed."
+    }
+  },
+
+  "POST_FILE_TOO_LARGE": {
+    "method": "POST",
+    "endpoint": "http://localhost/musclehub/profile_api.php",
+    "contentType": "multipart/form-data",
+    "formData": {
+      "full_name": "Alex Brown",
+      "email": "alex@example.com",
+      "profile_picture": "[file: large_image.jpg (>5MB)]"
+    },
+    "expected_response": {
+      "success": false,
+      "message": "File size must not exceed 5MB."
+    }
+  },
+
+  "GET_ALL_USERS": {
+    "method": "GET",
+    "endpoint": "http://localhost/musclehub/profile_api.php",
+    "expected_response": {
+      "success": true,
+      "data": [
+        {
+          "id": 1,
+          "full_name": "Sarah Johnson",
+          "email": "sarah@example.com",
+          "profile_picture": "http://localhost/musclehub/uploads/profile_pictures/profile_001.jpg"
+        },
+        {
+          "id": 2,
+          "full_name": "John Doe",
+          "email": "john@example.com",
+          "profile_picture": ""
+        }
+      ]
+    }
+  },
+
+  "INVALID_REQUEST_METHOD": {
+    "method": "DELETE",
+    "endpoint": "http://localhost/musclehub/profile_api.php",
+    "expected_response": {
+      "success": false,
+      "message": "Invalid request method."
+    }
+  }
+}

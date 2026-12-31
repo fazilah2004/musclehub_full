@@ -1,0 +1,29 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.iml
+
+# Environment / Secrets
+.env
+.env.*
+*.local
+
+# Website (Node / Vite)
+website/node_modules/
+website/dist/
+website/dist-ssr/
+
+# Frontend (Android / Gradle)
+frontend/.gradle/
+frontend/build/
+frontend/app/build/
+frontend/local.properties
+frontend/captures/
+frontend/.externalNativeBuild/
+frontend/.cxx/
+frontend/.idea/caches/
+frontend/.idea/libraries/
+frontend/.idea/modules.xml
+frontend/.idea/workspace.xml
+frontend/.idea/navEditor.xml
+frontend/.idea/assetWizardSettings.xml
