@@ -14,7 +14,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/musclehub': {
-        target: 'http://localhost',
+        target: process.env.VITE_API_PROXY || 'http://localhost',
         changeOrigin: true,
       },
     },

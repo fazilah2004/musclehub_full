@@ -1,0 +1,385 @@
+name: Full Regression & Master QA Report (1600 Tests)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_selenium:
+        description: Run 400 Selenium Web E2E tests
+        required: false
+        type: boolean
+        default: true
+      run_appium:
+        description: Run 400 Appium Android E2E tests
+        required: false
+        type: boolean
+        default: true
+      run_load:
+        description: Run 400 Load & Performance tests
+        required: false
+        type: boolean
+        default: true
+      run_security:
+        description: Run 400 Security (DAST + SAST) tests
+        required: false
+        type: boolean
+        default: true
+      security_strict:
+        description: Fail Security job on advisory warnings
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '20'
+  WEB_BASE_URL: http://127.0.0.1:5173
+  API_BASE_URL: http://127.0.0.1:8000/musclehub
+  QA_USERNAME: qa_tester
+  QA_EMAIL: qa.tester@gmail.com
+  QA_PASSWORD: Muscle123
+
+jobs:
+  selenium:
+    name: selenium
+    if: github.event_name != 'workflow_dispatch' || inputs.run_selenium
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: musclehub
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo, pdo_mysql, mysqli
+
+      - name: Setup Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Seed MySQL database & QA user
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq default-mysql-client >/dev/null
+          mysql -h 127.0.0.1 -u root musclehub < backend/create_users_table.sql
+          HASH=$(php -r "echo password_hash('${{ env.QA_PASSWORD }}', PASSWORD_BCRYPT);")
+          mysql -h 127.0.0.1 -u root musclehub -e "INSERT INTO users (username, email, password) VALUES ('${{ env.QA_USERNAME }}', '${{ env.QA_EMAIL }}', '${HASH}');"
+          sed -i "s/'localhost'/'127.0.0.1'/g" backend/config.php
+
+      - name: Install dependencies (website & tests)
+        run: |
+          npm --prefix website ci
+          npm --prefix tests install --no-audit --no-fund
+
+      - name: Start PHP API server & Vite web server
+        run: |
+          mkdir -p /tmp/musclehub_www
+          ln -sfn "$PWD/backend" /tmp/musclehub_www/musclehub
+          php -S 127.0.0.1:8000 -t /tmp/musclehub_www > /tmp/php.log 2>&1 &
+          VITE_API_PROXY=http://127.0.0.1:8000 nohup npm --prefix website run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5173 >/dev/null && curl -sf http://127.0.0.1:8000/musclehub/login.php >/dev/null; then
+              echo "Servers ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Server startup failed"; cat /tmp/php.log; cat /tmp/vite.log; exit 1
+
+      - name: Run 400 Selenium Web E2E tests
+        env:
+          HEADLESS: 'true'
+          API_BASE_URL: http://127.0.0.1:8000/musclehub
+          WEB_BASE_URL: http://127.0.0.1:5173
+        run: node tests/selenium/run.js
+
+      - name: Upload Selenium report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-report
+          path: tests/reports/selenium/
+          retention-days: 30
+
+  appium:
+    name: appium
+    if: github.event_name != 'workflow_dispatch' || inputs.run_appium
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable KVM group perms
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build Android debug APK
+        working-directory: frontend
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: musclehub-debug-apk
+          path: frontend/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      - name: Install Appium 2 & UiAutomator2 driver
+        run: |
+          npm install -g appium@2
+          appium driver install uiautomator2
+          npm --prefix tests install --no-audit --no-fund
+
+      - name: Run 400 Appium Android E2E tests on Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            nohup appium --address 127.0.0.1 --port 4723 > /tmp/appium.log 2>&1 &
+            for i in $(seq 1 30); do
+              if curl -sf http://127.0.0.1:4723/status >/dev/null; then
+                echo "Appium server ready"
+                break
+              fi
+              sleep 1
+            done
+            node tests/appium/run.js
+
+      - name: Upload Appium report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-report
+          path: tests/reports/appium/
+          retention-days: 30
+
+  load:
+    name: load
+    if: github.event_name != 'workflow_dispatch' || inputs.run_load
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: musclehub
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo, pdo_mysql, mysqli
+
+      - name: Seed MySQL database & QA user
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq default-mysql-client >/dev/null
+          mysql -h 127.0.0.1 -u root musclehub < backend/create_users_table.sql
+          HASH=$(php -r "echo password_hash('${{ env.QA_PASSWORD }}', PASSWORD_BCRYPT);")
+          mysql -h 127.0.0.1 -u root musclehub -e "INSERT INTO users (username, email, password) VALUES ('${{ env.QA_USERNAME }}', '${{ env.QA_EMAIL }}', '${HASH}');"
+          sed -i "s/'localhost'/'127.0.0.1'/g" backend/config.php
+
+      - name: Install dependencies (website & tests)
+        run: |
+          npm --prefix website ci
+          npm --prefix tests install --no-audit --no-fund
+
+      - name: Build & start web + PHP servers
+        run: |
+          npm --prefix website run build
+          mkdir -p /tmp/musclehub_www
+          ln -sfn "$PWD/backend" /tmp/musclehub_www/musclehub
+          php -S 127.0.0.1:8000 -t /tmp/musclehub_www > /tmp/php.log 2>&1 &
+          nohup npm --prefix website run preview -- --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5173 >/dev/null && curl -sf http://127.0.0.1:8000/musclehub/login.php >/dev/null; then
+              echo "Servers ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/php.log; cat /tmp/vite.log; exit 1
+
+      - name: Run 400 Load & Performance tests
+        run: node tests/load/run.js
+
+      - name: Upload Load report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-report
+          path: tests/reports/load/
+          retention-days: 30
+
+  security:
+    name: security
+    if: github.event_name != 'workflow_dispatch' || inputs.run_security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: musclehub
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo, pdo_mysql, mysqli
+
+      - name: Seed MySQL database & QA user
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq default-mysql-client >/dev/null
+          mysql -h 127.0.0.1 -u root musclehub < backend/create_users_table.sql
+          HASH=$(php -r "echo password_hash('${{ env.QA_PASSWORD }}', PASSWORD_BCRYPT);")
+          mysql -h 127.0.0.1 -u root musclehub -e "INSERT INTO users (username, email, password) VALUES ('${{ env.QA_USERNAME }}', '${{ env.QA_EMAIL }}', '${HASH}');"
+          sed -i "s/'localhost'/'127.0.0.1'/g" backend/config.php
+
+      - name: Install dependencies (website & tests)
+        run: |
+          npm --prefix website ci
+          npm --prefix tests install --no-audit --no-fund
+
+      - name: Build & start web + PHP servers
+        run: |
+          npm --prefix website run build
+          mkdir -p /tmp/musclehub_www
+          ln -sfn "$PWD/backend" /tmp/musclehub_www/musclehub
+          php -S 127.0.0.1:8000 -t /tmp/musclehub_www > /tmp/php.log 2>&1 &
+          nohup npm --prefix website run preview -- --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5173 >/dev/null && curl -sf http://127.0.0.1:8000/musclehub/login.php >/dev/null; then
+              echo "Servers ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/php.log; cat /tmp/vite.log; exit 1
+
+      - name: Run 400 Security (DAST + SAST) tests
+        env:
+          SECURITY_STRICT: ${{ inputs.security_strict || 'false' }}
+        run: node tests/security/run.js
+
+      - name: Upload Security report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: tests/reports/security/
+          retention-days: 30
+
+  consolidate:
+    name: consolidate
+    needs: [selenium, appium, load, security]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Download all suite report artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: tests/reports
+          pattern: '*-report'
+
+      - name: Generate Master QA Report (1600 Tests)
+        run: node tests/scripts/generate-master-report.js tests/reports tests/reports/master
+
+      - name: Upload Master QA Report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: master-qa-report
+          path: tests/reports/master/
+          retention-days: 30

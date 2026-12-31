@@ -27,3 +27,8 @@ frontend/.idea/modules.xml
 frontend/.idea/workspace.xml
 frontend/.idea/navEditor.xml
 frontend/.idea/assetWizardSettings.xml
+
+# Test Suite (Node / Reports)
+tests/node_modules/
+tests/reports/
+
