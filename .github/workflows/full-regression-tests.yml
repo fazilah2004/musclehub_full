@@ -38,6 +38,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   NODE_VERSION: '20'
   WEB_BASE_URL: http://127.0.0.1:5173
@@ -132,7 +136,7 @@ jobs:
     name: appium
     if: github.event_name != 'workflow_dispatch' || inputs.run_appium
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

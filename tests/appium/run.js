@@ -44,9 +44,20 @@ async function main() {
     'appium:appActivity': ANDROID_ACTIVITY,
     'appium:autoGrantPermissions': true,
     'appium:noReset': false,
+    'appium:disableWindowAnimation': true,
+    'appium:ignoreHiddenApiPolicyError': true,
+    'appium:skipDeviceInitialization': false,
     'appium:newCommandTimeout': 180,
     'appium:uiautomator2ServerInstallTimeout': 120000,
     'appium:adbExecTimeout': 60000,
+    // Dramatically speeds up UiAutomator2 on emulators (avoids 10s waitForIdle stalls per action)
+    'appium:settings[waitForIdleTimeout]': 0,
+    'appium:settings[waitForSelectorTimeout]': 2000,
+    'appium:settings[actionAcknowledgmentTimeout]': 250,
+    'appium:settings[scrollAcknowledgmentTimeout]': 200,
+    'appium:settings[ignoreUnimportantViews]': true,
+    'appium:settings[shouldUseCompactResponses]': true,
+    'appium:settings[enableMultiWindows]': false,
   };
   if (ANDROID_PLATFORM_VERSION) {
     capabilities['appium:platformVersion'] = ANDROID_PLATFORM_VERSION;
@@ -60,8 +71,19 @@ async function main() {
     port: APPIUM_PORT,
     path: APPIUM_PATH,
     logLevel: 'error',
+    connectionRetryTimeout: 120000,
+    connectionRetryCount: 2,
     capabilities,
   });
+
+  // Reinforce fast idle settings after session creation
+  await driver.updateSettings({
+    waitForIdleTimeout: 0,
+    waitForSelectorTimeout: 2000,
+    actionAcknowledgmentTimeout: 250,
+    ignoreUnimportantViews: true,
+    shouldUseCompactResponses: true,
+  }).catch(() => {});
 
   let results = [];
   try {
@@ -71,10 +93,13 @@ async function main() {
       adb: adbExec,
       cachedSource: '',
       packageDump: '',
+      logcatCache: '',
+      elCache: {},
+      curScreen: '',
     };
 
     const cases = buildAppiumCases();
-    console.log(`[APPIUM] Executing ${cases.length} real Appium Android E2E test cases...`);
+    console.log(`[APPIUM] Executing ${cases.length} fast Appium Android E2E test cases...`);
     results = await runCases(cases, ctx, { label: 'APPIUM', progressEvery: 40 });
   } finally {
     await driver.deleteSession().catch(() => {});
@@ -93,6 +118,7 @@ async function main() {
       package: ANDROID_PACKAGE,
       deviceName: ANDROID_DEVICE_NAME,
       apkPath: ANDROID_APP_PATH,
+      mode: 'fast-settings (waitForIdleTimeout=0)',
     }
   );
 
