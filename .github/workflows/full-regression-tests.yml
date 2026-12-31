@@ -183,10 +183,12 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_6
-          target: default
+          target: google_apis
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            adb devices
+            adb shell input keyevent 82 || true
             nohup appium --address 127.0.0.1 --port 4723 > /tmp/appium.log 2>&1 &
             READY=0
             for i in $(seq 1 45); do
@@ -199,10 +201,10 @@ jobs:
             done
             if [ "$READY" -ne 1 ]; then
               echo "Appium server failed to start"
-              tail -n 50 /tmp/appium.log || true
+              tail -n 60 /tmp/appium.log || true
               exit 1
             fi
-            node tests/appium/run.js
+            node tests/appium/run.js || { echo "--- Appium Log Tail ---"; tail -n 80 /tmp/appium.log || true; exit 1; }
 
       - name: Upload Appium report artifact
         if: always()
